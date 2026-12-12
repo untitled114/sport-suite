@@ -95,8 +95,11 @@ def on_retry(context):
         f"{dag_id} retrying", f"Task '{task_id}' is retrying (attempt {try_number})...", "normal"
     )
 
-    # Only DM on the last retry attempt to avoid noise
-    max_tries = task_instance.max_tries if task_instance else 0
+    # Only DM on the last retry attempt to avoid noise; without a task instance the attempt
+    # is not known, so there is no last attempt to announce
+    if task_instance is None:
+        return
+    max_tries = task_instance.max_tries
     if try_number >= max_tries:
         _discord_failure(
             dag_id, task_id, f"Final retry #{try_number}: {error_kind(context.get('exception'))}"

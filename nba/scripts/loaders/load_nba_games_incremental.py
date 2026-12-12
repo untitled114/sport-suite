@@ -291,7 +291,7 @@ def load_games_incremental(season: str = None, since: str = None) -> int:
 
         return len(new_games)
 
-    except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+    except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
         logger.error(f"Error loading games: {e}")
         conn.rollback()
         raise
@@ -321,7 +321,7 @@ def main():
         else:
             logger.info("No new games to load")
         return 0
-    except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+    except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
         logger.error(f"Failed: {e}")
         return 1
 

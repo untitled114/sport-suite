@@ -1,0 +1,21 @@
+# Monthly checks of the pinned actions and the Python packages. Minor and patch updates arrive as
+# one pull request per ecosystem; each major version arrives as its own pull request, so CI
+# tests it alone.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

@@ -211,7 +211,7 @@ def load_game_logs_for_season(season: str, min_minutes: int = 100, limit: int = 
                     failed += 1
                     continue
 
-            except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+            except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
                 logger.error(f"  Failed to load player {player_id}: {e}")
                 failed += 1
                 continue
@@ -252,7 +252,7 @@ def main():
         logger.info("")
         logger.info(f"All seasons complete! Total time: {elapsed/60:.1f} minutes")
 
-    except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+    except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
         logger.error(f"Loading failed: {e}")
         raise
 

@@ -17,6 +17,7 @@ Usage:
 
 import argparse
 import logging
+import sys
 import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -131,6 +132,8 @@ class NBAStatsUpdater:
         self.conn_players = None
         self.conn_games = None
         self._lookup = None
+        # Source reads that failed in this run; any entry makes the run a failure
+        self.failed_reads = []
 
     def connect(self):
         """Connect to all databases"""
@@ -165,8 +168,10 @@ class NBAStatsUpdater:
 
             return events
 
-        except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+        except (OSError, KeyError, TypeError, ValueError) as e:
+            # Not the same as a day without games: remembered, and the run ends as a failure
             logger.error(f"Error fetching games: {e}")
+            self.failed_reads.append(f"scoreboard {date_str}")
             return []
 
     def get_boxscore(self, game_id):
@@ -176,8 +181,9 @@ class NBAStatsUpdater:
 
             return summary(game_id, timeout=15)
 
-        except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+        except (OSError, KeyError, TypeError, ValueError) as e:
             logger.error(f"Error fetching boxscore for game {game_id}: {e}")
+            self.failed_reads.append(f"box score {game_id}")
             return None
 
     def map_player_to_db_id(self, espn_id, player_name, on_date=None):
@@ -407,7 +413,7 @@ class NBAStatsUpdater:
         logger.info(f"  Loaded: {player_count} players")
 
     def run(self, start_date, days=1):
-        """Main execution"""
+        """Main execution. Returns the source reads that failed (empty when all succeeded)."""
         logger.info(f"\n{'='*100}")
         logger.info("NBA DAILY STATS UPDATER")
         logger.info(f"{'='*100}")
@@ -441,6 +447,12 @@ class NBAStatsUpdater:
 
         self.close()
 
+        if self.failed_reads:
+            logger.error(
+                f"{len(self.failed_reads)} source read(s) failed: {', '.join(self.failed_reads)}"
+            )
+        return self.failed_reads
+
 
 def main():
     parser = argparse.ArgumentParser(description="Fetch latest NBA player stats")
@@ -459,8 +471,9 @@ def main():
         start_date = yesterday.strftime("%Y-%m-%d")
 
     updater = NBAStatsUpdater()
-    updater.run(start_date, args.days)
+    # What could be read is stored; a failed read still makes the run fail, so it is retried
+    return 1 if updater.run(start_date, args.days) else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

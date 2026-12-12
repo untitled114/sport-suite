@@ -98,7 +98,7 @@ class RosterUpdater:
             logger.info(f"Found {len(roster_df)} players on {team_abbrev}")
             return roster_df
 
-        except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+        except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
             logger.error(f"Failed to fetch roster for {team_abbrev}: {e}")
             return pd.DataFrame()
 
@@ -145,12 +145,8 @@ class RosterUpdater:
         """
         cursor = self.conn.cursor()
         cursor.execute(
-            """
-            SELECT player_id, team_abbrev, full_name
-            FROM player_profile
-            WHERE team_abbrev IS NOT NULL
-            ORDER BY player_id
-        """
+            "SELECT player_id, team_abbrev, full_name FROM player_profile "
+            "WHERE team_abbrev IS NOT NULL ORDER BY player_id"
         )
 
         current_rosters = {}
@@ -345,7 +341,7 @@ class RosterUpdater:
             # Store changes for reporting
             self.changes = changes
 
-        except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+        except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
             logger.error(f"Roster update failed: {e}")
             if self.conn:
                 self.conn.rollback()
@@ -409,7 +405,7 @@ def main():
 
         logger.info("\nRoster update complete!")
 
-    except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+    except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
         logger.error(f"Update failed: {e}")
         raise
     finally:

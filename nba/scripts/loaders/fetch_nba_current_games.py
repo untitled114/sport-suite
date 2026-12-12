@@ -17,7 +17,7 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import pandas as pd
 import psycopg2
@@ -27,7 +27,7 @@ from psycopg2.extras import execute_values
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from nba.config.database import get_players_db_config
-from nba.utils.season import current_nba_season
+from nba.utils.season import current_nba_season, season_end_year
 
 # Add utilities to path
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "utilities"))
@@ -42,6 +42,35 @@ logger = logging.getLogger(__name__)
 DB_CONFIG = get_players_db_config()
 
 
+def minutes_played(value) -> int:
+    """Whole minutes from a box score MIN value: "29:53", "29.000000:53", a number, or missing."""
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return 0
+    text = str(value).strip()
+    if not text:
+        return 0
+    return int(float(text.split(":")[0]))
+
+
+def game_sides(game_rows: pd.DataFrame) -> Dict[str, Tuple[str, bool]]:
+    """Each team's opponent and whether it is at home, from a game's MATCHUP texts.
+
+    The game finder has one row per team: "BOS vs. WAS" on the home team's row and "WAS @ BOS"
+    on the visitor's. Either row names both teams, so one row is enough for both sides.
+    """
+    sides: Dict[str, Tuple[str, bool]] = {}
+    for matchup in game_rows["MATCHUP"].dropna():
+        if " vs. " in matchup:
+            home, away = (part.strip() for part in matchup.split(" vs. ", 1))
+        elif " @ " in matchup:
+            away, home = (part.strip() for part in matchup.split(" @ ", 1))
+        else:
+            continue
+        sides[home] = (away, True)
+        sides[away] = (home, False)
+    return sides
+
+
 class NBACurrentGameFetcher:
     """Fetches current season games from NBA API"""
 
@@ -50,6 +79,7 @@ class NBACurrentGameFetcher:
         self.conn = None
         self.player_logs = []
         self.games_processed = set()
+        self.games_failed = set()
 
     def connect(self):
         """Establish database connection"""
@@ -97,9 +127,10 @@ class NBACurrentGameFetcher:
 
             return df
 
-        except (psycopg2.Error, KeyError, ValueError, TypeError) as e:
+        except (OSError, KeyError, ValueError, TypeError) as e:
+            # A failed read is not a season without games: the caller must see the error.
             logger.error(f"Failed to fetch games: {e}")
-            return pd.DataFrame()
+            raise
 
     def fetch_box_score(self, game_id: str) -> Dict:
         """
@@ -124,12 +155,18 @@ class NBACurrentGameFetcher:
                 "team_stats": dfs[1] if len(dfs) > 1 else pd.DataFrame(),
             }
 
-        except (psycopg2.Error, KeyError, ValueError, TypeError) as e:
+        except (OSError, KeyError, ValueError, TypeError) as e:
             logger.warning(f"  Failed to fetch box score: {e}")
+            self.games_failed.add(game_id)
             return {"player_stats": pd.DataFrame(), "team_stats": pd.DataFrame()}
 
     def parse_box_score(
-        self, box_score: Dict, game_id: str, game_date: str, season: int = 2025
+        self,
+        box_score: Dict,
+        game_id: str,
+        game_date: str,
+        season: int,
+        sides: Dict[str, Tuple[str, bool]],
     ) -> List[Dict]:
         """
         Parse box score into player game logs
@@ -138,7 +175,9 @@ class NBACurrentGameFetcher:
             box_score: Box score data
             game_id: Game ID
             game_date: Game date (YYYY-MM-DD)
-            season: Season year
+            season: Season as its end year (2025-26 is 2026)
+            sides: Each team's opponent and home flag (see game_sides); the box score itself
+                does not say who was at home
 
         Returns:
             List of player game log dictionaries
@@ -153,28 +192,16 @@ class NBACurrentGameFetcher:
 
         for _, row in player_stats.iterrows():
             try:
-                # Skip DNP players
-                if pd.isna(row["MIN"]) or row["MIN"] is None or row["MIN"] == 0:
+                # Players who did not play have no minutes
+                minutes = minutes_played(row["MIN"])
+                if minutes == 0:
                     continue
 
-                # Convert minutes from decimal to integer
-                minutes_played = int(float(row["MIN"]))
-
-                if minutes_played == 0:
-                    continue
-
-                # Parse matchup to determine home/away
-                matchup = row.get("MATCHUP", "")
-                is_home = "vs." in matchup
-
-                # Get opponent
                 team_abbrev = row["TEAM_ABBREVIATION"]
-                if "@" in matchup:
-                    opponent_abbrev = matchup.split("@")[-1].strip()
-                elif "vs." in matchup:
-                    opponent_abbrev = matchup.split("vs.")[-1].strip()
-                else:
-                    opponent_abbrev = None
+                if team_abbrev not in sides:
+                    logger.warning(f"      No matchup known for {team_abbrev}; row skipped")
+                    continue
+                opponent_abbrev, is_home = sides[team_abbrev]
 
                 player_log = {
                     "player_id": int(row["PLAYER_ID"]),
@@ -184,7 +211,7 @@ class NBACurrentGameFetcher:
                     "team_abbrev": team_abbrev,
                     "opponent_abbrev": opponent_abbrev,
                     "is_home": is_home,
-                    "minutes_played": minutes_played,
+                    "minutes_played": minutes,
                     "points": int(row["PTS"]) if pd.notna(row["PTS"]) else 0,
                     "rebounds": int(row["REB"]) if pd.notna(row["REB"]) else 0,
                     "assists": int(row["AST"]) if pd.notna(row["AST"]) else 0,
@@ -202,7 +229,7 @@ class NBACurrentGameFetcher:
 
                 player_logs.append(player_log)
 
-            except (psycopg2.Error, KeyError, ValueError, TypeError) as e:
+            except (KeyError, ValueError, TypeError) as e:
                 logger.warning(f"      Failed to parse player: {e}")
                 continue
 
@@ -317,6 +344,7 @@ class NBACurrentGameFetcher:
             insert: Whether to insert into database
         """
         season = season or current_nba_season()
+        season_year = season_end_year(season)
         try:
             # Fetch games
             games_df = self.fetch_current_season_games(season)
@@ -332,8 +360,8 @@ class NBACurrentGameFetcher:
             # Process each game
             for i, game_id in enumerate(unique_game_ids, 1):
                 # Get game info
-                game_row = games_df[games_df["GAME_ID"] == game_id].iloc[0]
-                game_date = pd.to_datetime(game_row["GAME_DATE"]).strftime("%Y-%m-%d")
+                game_rows = games_df[games_df["GAME_ID"] == game_id]
+                game_date = pd.to_datetime(game_rows.iloc[0]["GAME_DATE"]).strftime("%Y-%m-%d")
 
                 logger.info(f"\n[{i}/{len(unique_game_ids)}] Game {game_id} ({game_date})")
 
@@ -341,7 +369,9 @@ class NBACurrentGameFetcher:
                 box_score = self.fetch_box_score(game_id)
 
                 # Parse player logs
-                player_logs = self.parse_box_score(box_score, game_id, game_date, season=2025)
+                player_logs = self.parse_box_score(
+                    box_score, game_id, game_date, season_year, game_sides(game_rows)
+                )
 
                 if player_logs:
                     self.player_logs.extend(player_logs)
@@ -350,6 +380,8 @@ class NBACurrentGameFetcher:
             # Summary
             logger.info("\nFETCH SUMMARY:")
             logger.info(f"   Games processed: {len(self.games_processed)}")
+            if self.games_failed:
+                logger.warning(f"   Box scores not read: {len(self.games_failed)}")
             logger.info(f"   Player logs extracted: {len(self.player_logs)}")
 
             # Insert into database
@@ -361,7 +393,7 @@ class NBACurrentGameFetcher:
             elif not insert:
                 logger.info("\nFetch complete (use --insert to save to database)")
 
-        except (psycopg2.Error, KeyError, ValueError, TypeError) as e:
+        except (psycopg2.Error, OSError, KeyError, ValueError, TypeError) as e:
             logger.error(f"Fetch failed: {e}")
             if self.conn:
                 self.conn.rollback()
@@ -385,7 +417,7 @@ def main():
         fetcher.connect()
         fetcher.run(season=args.season, insert=args.insert)
 
-    except (psycopg2.Error, KeyError, ValueError, TypeError) as e:
+    except (psycopg2.Error, OSError, KeyError, ValueError, TypeError) as e:
         logger.error(f"Failed: {e}")
         raise
     finally:

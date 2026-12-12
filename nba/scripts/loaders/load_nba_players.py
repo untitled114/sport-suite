@@ -135,7 +135,11 @@ class NBAPlayerLoader:
         if players_df.empty:
             logger.warning(f"No current players returned for {season}")
             return 0
-        rows = [(int(r.id), r.full_name, r.team_abbrev) for r in players_df.itertuples(index=False)]
+        # A missing team is None or NaN depending on the pandas version; it is stored as NULL
+        rows = [
+            (int(r.id), r.full_name, r.team_abbrev if pd.notna(r.team_abbrev) else None)
+            for r in players_df.itertuples(index=False)
+        ]
         cursor = self.conn.cursor()
         execute_values(
             cursor,
@@ -287,6 +291,7 @@ class NBAPlayerLoader:
                 ft_pct = EXCLUDED.ft_pct,
                 usage_rate = EXCLUDED.usage_rate,
                 true_shooting_pct = EXCLUDED.true_shooting_pct,
+                per = EXCLUDED.per,
                 ppg_per100 = EXCLUDED.ppg_per100,
                 rpg_per100 = EXCLUDED.rpg_per100,
                 apg_per100 = EXCLUDED.apg_per100
@@ -429,7 +434,7 @@ class NBAPlayerLoader:
             try:
                 logs_count = self.load_player_game_logs(player_id, season)
                 total_logs += logs_count
-            except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+            except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
                 logger.warning(f"Failed to load logs for player {player_id}: {e}")
                 continue
 
@@ -505,7 +510,7 @@ def main():
 
         logger.info("Player data loading complete!")
 
-    except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+    except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
         logger.error(f"Loading failed: {e}")
         raise
     finally:

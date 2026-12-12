@@ -1,0 +1,7 @@
+[flake8]
+max-line-length = 100
+# E203, W503: black formats slices and operators its own way.
+# E501: black owns line length; what remains is long strings and SQL.
+# E402: command-line scripts set sys.path before their imports.
+extend-ignore = E203, W503, E501, E402
+exclude = .git, .venv, __pycache__, dbt_packages, target

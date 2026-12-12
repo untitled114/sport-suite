@@ -46,13 +46,7 @@ def aggregate_team_shooting_stats():
         games_cur = games_conn.cursor()
 
         # Get count of team game logs needing shooting stats
-        games_cur.execute(
-            """
-            SELECT COUNT(*)
-            FROM team_game_logs
-            WHERE fg_made IS NULL
-        """
-        )
+        games_cur.execute("SELECT COUNT(*) FROM team_game_logs WHERE fg_made IS NULL")
         total_to_fix = games_cur.fetchone()[0]
 
         logger.info(f"Found {total_to_fix} team game logs needing shooting stats")
@@ -63,12 +57,8 @@ def aggregate_team_shooting_stats():
 
         # Get team game logs that need shooting stats
         games_cur.execute(
-            """
-            SELECT game_log_id, team_abbrev, game_id, game_date
-            FROM team_game_logs
-            WHERE fg_made IS NULL
-            ORDER BY game_date, game_id
-        """
+            "SELECT game_log_id, team_abbrev, game_id, game_date FROM team_game_logs "
+            "WHERE fg_made IS NULL ORDER BY game_date, game_id"
         )
 
         team_logs = games_cur.fetchall()

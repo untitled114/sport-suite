@@ -131,7 +131,6 @@ class NameNormalizer:
             "Deandre": "DeAndre",
             "Deaaron": "De'Aaron",
             "Lamelo": "LaMelo",
-            "Lonnie": "Lonnie",
             "Laravia": "LaRavia",
             "Lavine": "LaVine",
             "Lebron": "LeBron",
@@ -140,9 +139,7 @@ class NameNormalizer:
             "Mcdaniels": "McDaniels",
             "Mcgee": "McGee",
             "Mckinnie": "McKinnie",
-            "Day'Ron": "Day'Ron",
             "Dayron": "Day'Ron",
-            "O'Neale": "O'Neale",
             "Oneale": "O'Neale",
         }
         for wrong, correct in mixed_case_fixes.items():

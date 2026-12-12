@@ -14,10 +14,9 @@ import logging
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 import pandas as pd
-import requests
 from nba_api.stats.endpoints.boxscoretraditionalv2 import BoxScoreTraditionalV2
 from nba_api.stats.endpoints.commonplayerinfo import CommonPlayerInfo
 from nba_api.stats.endpoints.leaguedashplayerstats import LeagueDashPlayerStats
@@ -110,20 +109,37 @@ class NBAApiWrapper:
             **kwargs: Arguments to pass to endpoint function
 
         Returns:
-            DataFrame with API response data
+            DataFrame with the endpoint's first result set
+        """
+        df = self._read_with_retry(
+            endpoint_func, lambda endpoint: endpoint.get_data_frames()[0], max_retries, **kwargs
+        )
+        logger.info(f"API call successful: {endpoint_func.__name__} ({len(df)} records)")
+        return df
+
+    def _read_with_retry(
+        self, endpoint_func, read: Callable[[Any], Any], max_retries: int = 3, **kwargs
+    ) -> Any:
+        """
+        Call an endpoint and read its answer, retrying both with exponential backoff.
+
+        A transport failure is an OSError whichever HTTP session the client uses; a response of
+        an unexpected shape is a KeyError, ValueError or TypeError. The last failure is raised.
+
+        Args:
+            endpoint_func: NBA API endpoint class
+            read: Takes the endpoint object and returns what the caller needs from it
+            max_retries: Maximum number of attempts
+            **kwargs: Arguments to pass to the endpoint class
         """
         for attempt in range(max_retries):
             try:
                 self._rate_limit()
                 logger.debug(f"API call attempt {attempt + 1}/{max_retries}")
 
-                endpoint = endpoint_func(**kwargs)
-                df = endpoint.get_data_frames()[0]
+                return read(endpoint_func(**kwargs))
 
-                logger.info(f"API call successful: {endpoint_func.__name__} ({len(df)} records)")
-                return df
-
-            except (requests.RequestException, KeyError, ValueError, TypeError) as e:
+            except (OSError, KeyError, ValueError, TypeError) as e:
                 wait_time = 2**attempt  # Exponential backoff
                 logger.warning(f"API call failed (attempt {attempt + 1}/{max_retries}): {str(e)}")
 
@@ -134,7 +150,7 @@ class NBAApiWrapper:
                     logger.error(f"API call failed after {max_retries} attempts")
                     raise
 
-        return pd.DataFrame()
+        raise ValueError("max_retries must be at least 1")
 
     # ========== PLAYER METHODS ==========
 
@@ -369,15 +385,16 @@ class NBAApiWrapper:
 
         logger.info(f"Fetching box score for game {game_id}")
 
-        endpoint = self._api_call_with_retry(BoxScoreTraditionalV2, game_id=game_id)
-
-        # Box score returns multiple DataFrames
-        data_frames = endpoint.get_data_frames() if hasattr(endpoint, "get_data_frames") else []
-
-        result = {
-            "player_stats": data_frames[0] if len(data_frames) > 0 else pd.DataFrame(),
-            "team_stats": data_frames[1] if len(data_frames) > 1 else pd.DataFrame(),
-        }
+        # The box score has several result sets; read the two wanted ones by name.
+        result = self._read_with_retry(
+            BoxScoreTraditionalV2,
+            lambda endpoint: {
+                "player_stats": endpoint.player_stats.get_data_frame(),
+                "team_stats": endpoint.team_stats.get_data_frame(),
+            },
+            game_id=game_id,
+        )
+        logger.info(f"Box score for game {game_id}: {len(result['player_stats'])} player rows")
 
         self._save_to_cache(cache_key, result)
         return result

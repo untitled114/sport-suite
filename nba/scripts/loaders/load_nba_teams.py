@@ -188,7 +188,7 @@ class NBATeamLoader:
                     )
                 )
 
-            except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+            except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
                 logger.warning(f"Failed to load stats for {team['abbreviation']}: {e}")
                 continue
 
@@ -244,7 +244,7 @@ def main():
 
         logger.info("Team data loading complete!")
 
-    except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+    except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
         logger.error(f"Loading failed: {e}")
         raise
     finally:

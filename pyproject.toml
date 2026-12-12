@@ -1,0 +1,27 @@
+# Tool settings for the checks CI runs (see .github/workflows/ci.yml).
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+# airflow/ in this repository is the folder of DAGs, so isort groups "airflow" imports with the
+# repository's own packages.
+known_first_party = ["nba", "mlb", "airflow"]
+
+[tool.pytest.ini_options]
+# A deprecation is fixed while it is still a warning, before the release that removes the thing.
+filterwarnings = [
+    "error::DeprecationWarning",
+    "error::PendingDeprecationWarning",
+    "error::FutureWarning",
+]
+
+[tool.coverage.run]
+source = ["nba", "mlb", "airflow", "scripts"]
+
+[tool.coverage.report]
+# Measured over the whole tree, command-line loaders included; none is left out.
+fail_under = 96

@@ -18,7 +18,9 @@ import os
 import sys
 import time
 from pathlib import Path
+from typing import Optional
 
+import pandas as pd
 import psycopg2
 
 # Add project root to path
@@ -42,6 +44,13 @@ logger = logging.getLogger(__name__)
 
 # Database connection
 TEAM_DB = get_team_db_config()
+
+
+def _rounded(value) -> Optional[float]:
+    """A stat as a two-decimal float; None when the API sent no number (None or NaN)."""
+    if value is None or pd.isna(value):
+        return None
+    return round(float(value), 2)
 
 
 def load_team_advanced_stats(season: str = None) -> int:
@@ -79,9 +88,10 @@ def load_team_advanced_stats(season: str = None) -> int:
 
         logger.info(f"API returned stats for {len(df)} entries")
 
-    except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+    except (OSError, KeyError, TypeError, ValueError) as e:
+        # A failed call is a failed run, never "no teams to update".
         logger.error(f"API call failed: {e}")
-        return 0
+        raise
 
     # Connect to database
     conn = psycopg2.connect(**TEAM_DB)
@@ -98,10 +108,10 @@ def load_team_advanced_stats(season: str = None) -> int:
                 continue
 
             team_abbrev = team_id_to_abbrev[team_id]
-            pace = row.get("PACE")
-            off_rating = row.get("OFF_RATING")
-            def_rating = row.get("DEF_RATING")
-            net_rating = row.get("NET_RATING")
+            pace = _rounded(row.get("PACE"))
+            off_rating = _rounded(row.get("OFF_RATING"))
+            def_rating = _rounded(row.get("DEF_RATING"))
+            net_rating = _rounded(row.get("NET_RATING"))
 
             if pace is None:
                 continue
@@ -116,20 +126,11 @@ def load_team_advanced_stats(season: str = None) -> int:
                     net_rating = %s
                 WHERE team_abbrev = %s AND season = %s
             """,
-                (
-                    round(float(pace), 2),
-                    round(float(off_rating), 2) if off_rating else None,
-                    round(float(def_rating), 2) if def_rating else None,
-                    round(float(net_rating), 2) if net_rating is not None else None,
-                    team_abbrev,
-                    season_year,
-                ),
+                (pace, off_rating, def_rating, net_rating, team_abbrev, season_year),
             )
 
             if cursor.rowcount > 0:
-                logger.info(
-                    f"  {team_abbrev}: PACE={pace:.1f}, OFF={off_rating:.1f}, DEF={def_rating:.1f}"
-                )
+                logger.info(f"  {team_abbrev}: PACE={pace}, OFF={off_rating}, DEF={def_rating}")
                 updated += 1
 
         conn.commit()
@@ -164,7 +165,7 @@ def main():
         else:
             logger.warning("No teams updated")
         return 0
-    except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
+    except (psycopg2.Error, OSError, KeyError, TypeError, ValueError) as e:
         logger.error(f"Failed: {e}")
         return 1
 

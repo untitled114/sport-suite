@@ -1,11 +1,14 @@
 # sport-suite
 
+[![ci](https://github.com/untitled114/sport-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/untitled114/sport-suite/actions/workflows/ci.yml)
+
 A data platform for NBA and MLB player statistics: it loads games, box scores, rosters and
 pitch-level data from public sources into PostgreSQL, builds features from them, projects
 MLB player stat lines, and keeps the reference data needed to check features for drift.
 
 In numbers: 37 named SQL queries (21 NBA, 16 MLB), 14 schema files, 13 dated migrations and
-734 tests, most of which run without a database or a network.
+2,135 tests, which cover 99% of the code and, but for the query-planning check, need no
+database and no network.
 
 Much of the work is SQL. The schemas, the dated migrations, the dbt models and 37 named
 analytical queries are all in this repository, and [docs/SQL.md](docs/SQL.md) is the guide to
@@ -87,10 +90,39 @@ DB_PASSWORD=choose-one docker compose up -d --wait
 DB_PASSWORD=choose-one DB_USER=postgres python -m pytest tests/unit/test_named_queries_plan.py -q
 ```
 
-CI runs both: the unit tests, and this check on a database built from the schema files.
+CI runs both: the unit tests, and this check on a database built from the schema files. The formatting and lint
+checks run locally with `pip install -r requirements-dev.txt` and then `black --check .`,
+`isort --check-only .` and `flake8 .`, or on every commit through `pre-commit install`.
 
 Airflow and dbt are not in `requirements.txt`: the DAG in `airflow/dags/` and the models in
 `dbt/` are here to be read as code, and they run where those tools are installed.
+
+## Operations and delivery
+
+Every push and pull request runs four jobs in [CI](.github/workflows/ci.yml), none of which
+needs a secret or a cloud account:
+
+| Job | What it checks |
+|-----|----------------|
+| `lint` | black, isort and flake8 at pinned versions, and shellcheck on the shell scripts |
+| `tests` | the unit tests; the job fails if line coverage of the whole tree drops below 96% |
+| `sql` | a database built from the schema files, on which PostgreSQL plans every named query |
+| `terraform` | `terraform fmt -check` and `terraform validate`, with no backend and no plan |
+
+The actions are pinned by commit, the workflow's token is read-only, and Dependabot proposes
+updates to the actions and the Python packages once a month.
+
+Backups are a script, [scripts/ops/backup_databases.sh](scripts/ops/backup_databases.sh), run
+nightly by [a DAG](airflow/dags/ops_db_backup.py). Each dump is written to a temporary name,
+checked by having `pg_restore` read its table of contents, and only then given its final name;
+a deployment can then copy it off the server. Older dumps are pruned only after a night in which every step
+succeeded, so a failing night never removes the last good copy. A failure reaches the operator
+through the DAG's callbacks.
+
+Deployment is a reviewed manual step, not a pipeline: the tree is synced to the host, the
+sync's dry run is read first for anything it would delete, and services are restarted outside
+game hours. The Terraform in `terraform/aws/` describes the
+first deployment's network, compute, storage and access.
 
 ## Related
 

@@ -161,8 +161,8 @@ def calculate_team_season_stats(seasons: list):
                         round(ts_pct, 4) if ts_pct is not None else None,
                         round(reb_pct, 4) if reb_pct is not None else None,
                         round(avg_pace, 2),
-                        round(offensive_rating, 2) if offensive_rating else None,
-                        round(defensive_rating, 2) if defensive_rating else None,
+                        round(offensive_rating, 2) if offensive_rating is not None else None,
+                        round(defensive_rating, 2) if defensive_rating is not None else None,
                         None,  # def_rating_vs_pg (requires positional data)
                         None,  # def_rating_vs_sg
                         None,  # def_rating_vs_sf
@@ -173,7 +173,12 @@ def calculate_team_season_stats(seasons: list):
                 )
 
                 logger.debug(
-                    f"  {team}: {total_games} games, Pace={avg_pace:.1f}, OffRtg={offensive_rating:.1f}, DefRtg={defensive_rating:.1f}"
+                    "  %s: %s games, Pace=%s, OffRtg=%s, DefRtg=%s",
+                    team,
+                    total_games,
+                    avg_pace,
+                    offensive_rating,
+                    defensive_rating,
                 )
 
             # Insert into team database
