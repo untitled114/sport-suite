@@ -9,6 +9,43 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    # Formatting, import order and lint, with the versions pinned in requirements-dev.txt.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.10"
+      - run: python -m pip install black==24.10.0 isort==5.13.2 flake8==7.0.0
+      - run: black --check .
+      - run: isort --check-only .
+      - run: flake8 .
+      - name: Shell scripts pass shellcheck
+        run: shellcheck scripts/ops/backup_databases.sh terraform/aws/scripts/user_data.sh
+
+  terraform:
+    # Format and validate the configuration. No cloud account is used: no backend, no plan.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform/aws
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # release 3.1.2
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
   tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -19,8 +56,9 @@ jobs:
       - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
         with:
           python-version: "3.10"
-      - run: python -m pip install -r requirements.txt
-      - run: python -m pytest tests -q
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: Tests, with coverage held above the floor in pyproject.toml
+        run: python -m pytest tests -q --cov --cov-report=term
 
   sql:
     # Build the database from the schema files and have PostgreSQL plan every named query.
