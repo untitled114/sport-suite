@@ -17,11 +17,10 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Set
+from typing import Dict, List
 
 import pandas as pd
 import psycopg2
-from psycopg2.extras import execute_values
 
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -294,13 +293,13 @@ class RosterUpdater:
         # Commit all changes
         if not self.verify_only:
             self.conn.commit()
-            logger.info(f"\nChanges committed to database")
+            logger.info("\nChanges committed to database")
         else:
             self.conn.rollback()
-            logger.info(f"\nVERIFY MODE - No changes committed")
+            logger.info("\nVERIFY MODE - No changes committed")
 
         # Summary
-        logger.info(f"\nSUMMARY:")
+        logger.info("\nSUMMARY:")
         logger.info(f"   Updates: {updates}")
         logger.info(f"   New: {new_players}")
         logger.info(f"   Removed: {removals}")
@@ -337,9 +336,9 @@ class RosterUpdater:
 
             # Apply changes
             if self.verify_only:
-                logger.info(f"\nVERIFY MODE - Run without --verify to apply changes")
+                logger.info("\nVERIFY MODE - Run without --verify to apply changes")
             else:
-                logger.info(f"\nApplying changes...")
+                logger.info("\nApplying changes...")
 
             self.apply_changes(changes)
 
@@ -361,7 +360,7 @@ class RosterUpdater:
         """
         cursor = self.conn.cursor()
 
-        logger.info(f"\nVerifying specific players:")
+        logger.info("\nVerifying specific players:")
 
         for name in player_names:
             cursor.execute(

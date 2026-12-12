@@ -20,7 +20,7 @@ No external API needed - uses game_date + player_game_logs only.
 
 import logging
 from datetime import datetime, timedelta
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 import pandas as pd
 

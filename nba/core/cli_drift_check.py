@@ -78,7 +78,7 @@ def generate_reference(
         model_features=model_features,
     )
 
-    print(f"\nReference Distributions Generated:")
+    print("\nReference Distributions Generated:")
     print(f"  Stat type: {reference.stat_type}")
     print(f"  Model: {model_version.upper()}")
     print(f"  Features: {len(reference.features)}")
@@ -100,7 +100,7 @@ def show_reference(stat_type: str) -> int:
         logger.info("Run with --generate-reference first")
         return 1
 
-    print(f"\nDrift Service Status:")
+    print("\nDrift Service Status:")
     print(f"  Stat type: {status['stat_type']}")
     print(f"  Features: {status['features']}")
     print(f"  Reference Created: {status['reference_created']}")

@@ -23,11 +23,9 @@ Usage:
 import argparse
 import logging
 import sys
-from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Tuple
 
-import numpy as np
 import pandas as pd
 import psycopg2
 from psycopg2.extras import execute_values
@@ -79,7 +77,7 @@ class MinutesProjector:
         Returns:
             DataFrame with player stats
         """
-        logger.info(f"\nLoading player data...")
+        logger.info("\nLoading player data...")
 
         query = named_query("players_with_two_seasons_of_minutes")
 
@@ -201,7 +199,7 @@ class MinutesProjector:
         Returns:
             DataFrame with projections
         """
-        logger.info(f"\nCalculating minutes projections...")
+        logger.info("\nCalculating minutes projections...")
 
         df = self.player_data.copy()
 
@@ -267,7 +265,7 @@ class MinutesProjector:
 
         # Summary by uncertainty
         if "uncertainty" in proj_df.columns:
-            logger.info(f"\nUNCERTAINTY SUMMARY:")
+            logger.info("\nUNCERTAINTY SUMMARY:")
             for unc_level in ["LOW", "MEDIUM", "HIGH"]:
                 count = proj_df["uncertainty"].str.contains(unc_level, na=False).sum()
                 logger.info(f"   {unc_level}: {count} players")
@@ -277,7 +275,7 @@ class MinutesProjector:
 
     def save_to_database(self):
         """Save projections to database"""
-        logger.info(f"\nSaving projections to database...")
+        logger.info("\nSaving projections to database...")
 
         cursor = self.conn.cursor()
 
@@ -308,7 +306,7 @@ class MinutesProjector:
 
     def display_sample_projections(self, n: int = 20):
         """Display sample projections"""
-        logger.info(f"\nSAMPLE PROJECTIONS:")
+        logger.info("\nSAMPLE PROJECTIONS:")
 
         # Show a mix: stars, role players, rookies
         if len(self.projections) > 0:
@@ -317,14 +315,14 @@ class MinutesProjector:
                 "projected_mpg", ascending=False, na_position="last"
             )
 
-            logger.info(f"\n   Top Minutes Players:")
+            logger.info("\n   Top Minutes Players:")
             for _, row in sorted_proj.head(10).iterrows():
                 logger.info(
                     f"      {row['player_name']} ({row['team']}): "
                     f"{row['projected_mpg']:.1f} MPG ({row['uncertainty']})"
                 )
 
-            logger.info(f"\n   High Uncertainty Players:")
+            logger.info("\n   High Uncertainty Players:")
             high_unc = sorted_proj[sorted_proj["uncertainty"].str.contains("HIGH", na=False)].head(
                 5
             )
@@ -356,9 +354,9 @@ class MinutesProjector:
             if update_db:
                 self.save_to_database()
             else:
-                logger.info(f"\nRun with --update to save projections to database")
+                logger.info("\nRun with --update to save projections to database")
 
-            logger.info(f"\nMinutes projection complete!")
+            logger.info("\nMinutes projection complete!")
 
         except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
             logger.error(f"Projection failed: {e}")

@@ -8,7 +8,7 @@ opponents, providing valuable context for stat predictions.
 """
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 import numpy as np
 import pandas as pd

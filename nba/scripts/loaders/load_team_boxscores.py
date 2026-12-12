@@ -6,7 +6,6 @@ Populates: fg_made, fg_attempted, three_pt_made, three_pt_attempted,
 """
 
 import sys
-from datetime import datetime
 from pathlib import Path
 
 import psycopg2
@@ -44,7 +43,7 @@ def main():
 
     logs = cur.fetchall()
     print(f"Found {len(logs)} team game logs needing box score data")
-    print(f"Processing first 100 to test...\n")
+    print("Processing first 100 to test...\n")
 
     if len(logs) == 0:
         print("All team game logs already have box score data!")
@@ -137,7 +136,7 @@ def main():
     cur.execute("SELECT COUNT(*) FROM team_game_logs WHERE fg_made IS NULL;")
     remaining = cur.fetchone()[0]
     print(f"WARNING {remaining} team game logs still need box score data")
-    print(f"\nRun this script multiple times to load all data (rate limited to 15 req/min)")
+    print("\nRun this script multiple times to load all data (rate limited to 15 req/min)")
 
     cur.close()
     conn.close()

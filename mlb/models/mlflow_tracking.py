@@ -78,8 +78,8 @@ def _get_package_version() -> str:
 class ModelTracker:
     """MLflow tracker for all MLB models.
 
-    Not a context manager - uses explicit start_run/end_run to avoid the
-    generator-based __enter__/__exit__ bug that caused orphaned runs in NBA.
+    Not a context manager: a run is opened and closed with explicit start_run and end_run, so
+    a run is never left open by an exception inside a with block.
     """
 
     def __init__(

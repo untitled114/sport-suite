@@ -49,9 +49,9 @@ def load_game_logs_for_season(season: str, min_minutes: int = 100, limit: int = 
     conn = psycopg2.connect(**DB_CONFIG)
 
     try:
-        logger.info(f"=" * 60)
+        logger.info("=" * 60)
         logger.info(f"Loading player game logs for {season}")
-        logger.info(f"=" * 60)
+        logger.info("=" * 60)
 
         # Get season stats to find active players
         logger.info("Fetching player season stats...")
@@ -103,7 +103,7 @@ def load_game_logs_for_season(season: str, min_minutes: int = 100, limit: int = 
                 logs_df = api.get_player_game_logs(player_id=player_id, season=season)
 
                 if logs_df.empty:
-                    logger.warning(f"  No game logs found")
+                    logger.warning("  No game logs found")
                     continue
 
                 # Prepare data for insertion
@@ -169,7 +169,7 @@ def load_game_logs_for_season(season: str, min_minutes: int = 100, limit: int = 
                         continue
 
                 if not insert_data:
-                    logger.warning(f"  No valid game logs to insert")
+                    logger.warning("  No valid game logs to insert")
                     continue
 
                 # Insert with transaction (allows rollback on error)
@@ -216,7 +216,7 @@ def load_game_logs_for_season(season: str, min_minutes: int = 100, limit: int = 
                 failed += 1
                 continue
 
-        logger.info(f"")
+        logger.info("")
         logger.info(f"{'='*60}")
         logger.info(f"Season {season} Summary:")
         logger.info(f"  Total game logs loaded: {total_loaded}")
@@ -249,7 +249,7 @@ def main():
             load_game_logs_for_season(season, min_minutes=100, limit=600)
 
         elapsed = time.time() - start_time
-        logger.info(f"")
+        logger.info("")
         logger.info(f"All seasons complete! Total time: {elapsed/60:.1f} minutes")
 
     except (psycopg2.Error, KeyError, TypeError, ValueError) as e:

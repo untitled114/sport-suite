@@ -2,7 +2,7 @@
 
 import json
 from datetime import date, datetime
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -553,7 +553,7 @@ class TestListFeatureSets:
         cur.fetchall.return_value = [("base_v1", 1, 102, True)]
         store = FeatureStore(conn=conn)
 
-        results = store.list_feature_sets(active_only=False)
+        store.list_feature_sets(active_only=False)
         sql = cur.execute.call_args[0][0]
         assert "WHERE" not in sql
 

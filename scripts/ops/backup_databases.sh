@@ -137,10 +137,16 @@ else
   log "offsite copy off"
 fi
 
-# Retention: only this script's own dump and copy files.
-pruned=$(find "${BACKUP_DIR}" -maxdepth 1 \( -name '*_20[0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9].dump' \
-  -o -name '*_20[0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9].tgz' \) -mtime +"${RETENTION_DAYS}" -print -delete | wc -l)
-[ "${pruned}" -gt 0 ] && log "pruned ${pruned} file(s) older than ${RETENTION_DAYS} days"
+# Retention: only this script's own dump and copy files, and only after a clean night. If a dump,
+# a copy or an off-server upload failed, nothing old is removed: the older sets stay until a
+# night when everything succeeded.
+if [ "${failed}" -ne 0 ]; then
+  log "retention skipped: something failed tonight, older files kept"
+else
+  pruned=$(find "${BACKUP_DIR}" -maxdepth 1 \( -name '*_20[0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9].dump' \
+    -o -name '*_20[0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9].tgz' \) -mtime +"${RETENTION_DAYS}" -print -delete | wc -l)
+  [ "${pruned}" -gt 0 ] && log "pruned ${pruned} file(s) older than ${RETENTION_DAYS} days"
+fi
 
 log "disk after backup: $(df -h --output=used,avail,pcent "${BACKUP_DIR}" | tail -1 | xargs)"
 exit "${failed}"

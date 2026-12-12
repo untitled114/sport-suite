@@ -1,11 +1,9 @@
--- Delete the phantom rows a 2026-11-08 23:37 ET backfill wrote into players.player_game_logs.
+-- Delete the phantom rows one backfill statement wrote into players.player_game_logs.
 --
--- One statement (created_at 2026-11-09 04:37:17.394154+00) wrote 628 rows for Oct-Nov 2025 with
--- steals and 3PA NULL. 627 repeat the same player's game from the day before exactly (opponent,
--- points, minutes), on a date his team mostly didn't play: e.g. Kevin Durant "vs BKN" on 10-27 and
--- again on 10-28; HOU didn't play on the 28th. They count as extra games in early-season form.
--- The 628th has no matching previous-day game and is kept.
--- Back up all 628 first (a CSV copy kept with the backups).
+-- That statement wrote 628 rows for Oct-Nov 2025 with steals and 3PA NULL. 627 repeat the same
+-- player's game from the day before exactly (opponent, points, minutes), on a date his team
+-- mostly didn't play, so they count as extra games in early-season form. The 628th has no
+-- matching previous-day game and is kept. All 628 are backed up first.
 
 BEGIN;
 

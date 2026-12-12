@@ -12,7 +12,6 @@ Usage:
 import logging
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 
 import psycopg2
@@ -20,7 +19,6 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from nba.config.database import get_players_db_config
-from nba.utils.team_utils import normalize_team_abbrev
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(message)s")
 logger = logging.getLogger(__name__)

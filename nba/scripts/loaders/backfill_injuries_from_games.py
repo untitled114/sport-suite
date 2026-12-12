@@ -19,8 +19,7 @@ Usage:
 import argparse
 import logging
 import sys
-from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import psycopg2
@@ -221,7 +220,7 @@ class InjuryBackfiller:
 
             for game_date in game_dates:
                 injuries = self.infer_injuries_for_date(game_date)
-                inserted = self.insert_injuries(game_date, injuries, dry_run)
+                self.insert_injuries(game_date, injuries, dry_run)
                 total_injuries += len(injuries)
                 dates_processed += 1
 

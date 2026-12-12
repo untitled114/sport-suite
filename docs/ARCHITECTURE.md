@@ -62,8 +62,9 @@ can use the same values.
 
 `mlb/models/projection_model.py` projects a player's stat line from park-adjusted rolling
 averages and opponent strength. `nba/models/context_modifier.py` adjusts a projection for game
-context. Experiments are logged through `mlflow_tracking.py`, which records parameters, metrics
-and artifacts for every run and does nothing when MLflow is not installed.
+context. Experiments are logged through `nba/models/mlflow_tracking.py` and
+`mlb/models/mlflow_tracking.py`, which record parameters, metrics
+and artifacts for every run and do nothing when MLflow is not installed.
 
 ## Monitoring
 
@@ -75,7 +76,11 @@ reports their status from the command line.
 ## Operations
 
 `airflow/dags/ops_db_backup.py` runs `scripts/ops/backup_databases.sh` every night. The script
-dumps each configured database, checks that each dump can be read back, and removes dumps older
-than the retention period; a failed backup fails the task, and `airflow/dags/callbacks.py` logs
-the failure and sends a notification when a notifier is installed. `terraform/aws/` describes
-a single-host deployment: network, compute, storage and access.
+dumps each configured database, checks that each dump can be read back, and copies each file
+off the server when a deployment configures a place for it. Dumps older than the retention
+period are removed only after a night in which every step succeeded, so a failing night never
+deletes the last good copies. A failed backup fails the task, and `airflow/dags/callbacks.py` logs
+the failure and sends a notification when a notifier is installed (the notifier itself is
+part of the private system). `terraform/aws/` describes the single-host deployment the
+platform first ran on: network, compute, storage and access. Production has since moved to
+another host.

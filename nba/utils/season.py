@@ -61,7 +61,7 @@ def season_start(end_year: int, conn: Any) -> date:
 
     Never guessed: LookupError when the table has no game typed 'Regular Season' for that season,
     naming how many rows it does hold (rows with a NULL season_type are not counted as regular
-    season; on 2026-11-10 the 2024-25 games were filed under season 2024, untyped).
+    season).
     """
     with conn.cursor() as cur:
         cur.execute(

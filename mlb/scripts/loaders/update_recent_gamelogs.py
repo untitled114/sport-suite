@@ -53,10 +53,9 @@ def _get_json(url: str, timeout: int = 20) -> Optional[dict]:
 def game_pks(start: str, end: str) -> List[int]:
     """FINAL gamePks in [start, end] from the schedule endpoint.
 
-    In-progress games are excluded: a live boxscore holds partial stat lines.
-    On 2026-07-08, 39 of 312 results read while their game was live had
-    actuals that changed afterwards. Live games are picked up by a later run
-    once they finish.
+    In-progress games are excluded: a live boxscore holds partial stat lines,
+    and a stat line read while its game is live can change before the final.
+    Live games are picked up by a later run once they finish.
     """
     data = _get_json(f"{STATSAPI}/schedule?sportId=1&startDate={start}&endDate={end}")
     if not data:

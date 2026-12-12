@@ -21,7 +21,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 
-import numpy as np
 import pandas as pd
 
 EST = ZoneInfo("America/New_York")

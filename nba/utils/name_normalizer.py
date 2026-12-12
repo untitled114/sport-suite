@@ -16,12 +16,11 @@ Usage:
 
 """
 
-import os
 import pickle
 import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 from zoneinfo import ZoneInfo
 
 import psycopg2
@@ -227,7 +226,7 @@ class NameNormalizer:
                     },
                     f,
                 )
-            print(f"Saved name mapping to cache")
+            print("Saved name mapping to cache")
         except (KeyError, ValueError, TypeError) as e:
             print(f"Warning: Could not save cache: {e}")
 

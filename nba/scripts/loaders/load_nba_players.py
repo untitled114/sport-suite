@@ -17,7 +17,7 @@ import argparse
 import logging
 import os
 import sys
-from typing import List, Optional
+from typing import Optional
 
 import pandas as pd
 import psycopg2
@@ -175,22 +175,6 @@ class NBAPlayerLoader:
         cursor.execute("SELECT player_id FROM player_profile")
         valid_player_ids = set(row[0] for row in cursor.fetchall())
         logger.info(f"Found {len(valid_player_ids)} existing player profiles")
-
-        # Map API columns to database columns
-        column_mapping = {
-            "PLAYER_ID": "player_id",
-            "GP": "games_played",
-            "PTS": "ppg",
-            "REB": "rpg",
-            "AST": "apg",
-            "MIN": "mpg",
-            "FG_PCT": "fg_pct",
-            "FG3_PCT": "three_pt_pct",
-            "FT_PCT": "ft_pct",
-            "USG_PCT": "usage_rate",
-            "TS_PCT": "true_shooting_pct",
-            # 'PER': 'per'  # PER not in this endpoint
-        }
 
         # Prepare data for insertion
         insert_data = []

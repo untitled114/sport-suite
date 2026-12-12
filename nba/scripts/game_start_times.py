@@ -85,17 +85,11 @@ def fill_start_times(
     return filled, unmatched
 
 
-SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={}"
-
-
 def read_scoreboard(game_date: date) -> List[GameStart]:  # pragma: no cover
     """ESPN's scoreboard for one date, as game starts."""
-    import json
-    import urllib.request
+    from nba.utils.espn_scoreboard import scoreboard
 
-    url = SCOREBOARD.format(f"{game_date:%Y%m%d}")
-    with urllib.request.urlopen(url, timeout=15) as resp:  # nosec B310
-        return scoreboard_starts(json.loads(resp.read()).get("events", []))
+    return scoreboard_starts(scoreboard(f"{game_date:%Y%m%d}", timeout=15).get("events", []))
 
 
 def fill_for_date(game_date: date) -> Tuple[int, List[GameStart]]:  # pragma: no cover

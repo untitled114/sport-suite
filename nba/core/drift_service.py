@@ -15,12 +15,11 @@ Usage:
         logger.warning(f"Drift detected: {result.drifted_features}")
 """
 
-import json
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List
 from zoneinfo import ZoneInfo
 
 import numpy as np

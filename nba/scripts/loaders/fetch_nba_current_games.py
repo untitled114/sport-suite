@@ -16,9 +16,8 @@ import logging
 import os
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional
 
 import pandas as pd
 import psycopg2
@@ -147,7 +146,7 @@ class NBACurrentGameFetcher:
         player_stats = box_score["player_stats"]
 
         if player_stats.empty:
-            logger.warning(f"    No player stats in box score")
+            logger.warning("    No player stats in box score")
             return []
 
         player_logs = []
@@ -349,18 +348,18 @@ class NBACurrentGameFetcher:
                     self.games_processed.add(game_id)
 
             # Summary
-            logger.info(f"\nFETCH SUMMARY:")
+            logger.info("\nFETCH SUMMARY:")
             logger.info(f"   Games processed: {len(self.games_processed)}")
             logger.info(f"   Player logs extracted: {len(self.player_logs)}")
 
             # Insert into database
             if insert and self.player_logs:
-                logger.info(f"\nInserting into database...")
+                logger.info("\nInserting into database...")
                 self.insert_game_logs(self.player_logs)
 
-                logger.info(f"\nSuccessfully fetched and stored current season games!")
+                logger.info("\nSuccessfully fetched and stored current season games!")
             elif not insert:
-                logger.info(f"\nFetch complete (use --insert to save to database)")
+                logger.info("\nFetch complete (use --insert to save to database)")
 
         except (psycopg2.Error, KeyError, ValueError, TypeError) as e:
             logger.error(f"Fetch failed: {e}")

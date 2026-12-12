@@ -7,14 +7,6 @@ terraform {
       version = "~> 5.0"
     }
   }
-
-  # Uncomment after creating the S3 backend bucket manually:
-  # backend "s3" {
-  #   bucket  = "sport-suite-tfstate"
-  #   key     = "aws/terraform.tfstate"
-  #   region  = "us-east-1"
-  #   encrypt = true
-  # }
 }
 
 provider "aws" {

@@ -16,14 +16,12 @@ Usage:
 """
 
 import argparse
-import json
 import logging
 import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import psycopg2
-import requests
 
 from nba.config.database import get_games_db_config, get_players_db_config
 from nba.scripts.game_start_times import fill_start_times, scoreboard_starts
@@ -133,10 +131,6 @@ class NBAStatsUpdater:
         self.conn_players = None
         self.conn_games = None
         self._lookup = None
-        self.session = requests.Session()
-        self.session.headers.update(
-            {"User-Agent": "sport-suite/3.0"}
-        )
 
     def connect(self):
         """Connect to all databases"""
@@ -161,12 +155,10 @@ class NBAStatsUpdater:
         date_obj = datetime.strptime(date_str, "%Y-%m-%d")
         espn_date = date_obj.strftime("%Y%m%d")
 
-        params = {"dates": espn_date, "limit": 50}
-
         try:
-            response = self.session.get(ESPN_SCOREBOARD_URL, params=params, timeout=15)
-            response.raise_for_status()
-            data = response.json()
+            from nba.utils.espn_scoreboard import scoreboard
+
+            data = scoreboard(espn_date, timeout=15, limit=50)
 
             events = data.get("events", [])
             logger.info(f"Found {len(events)} games")
@@ -179,12 +171,10 @@ class NBAStatsUpdater:
 
     def get_boxscore(self, game_id):
         """Fetch detailed boxscore for a game"""
-        params = {"event": game_id}
-
         try:
-            response = self.session.get(ESPN_BOXSCORE_URL, params=params, timeout=15)
-            response.raise_for_status()
-            return response.json()
+            from nba.utils.espn_scoreboard import summary
+
+            return summary(game_id, timeout=15)
 
         except (psycopg2.Error, KeyError, TypeError, ValueError) as e:
             logger.error(f"Error fetching boxscore for game {game_id}: {e}")

@@ -3,9 +3,9 @@ Airflow DAG Callbacks - Notifications
 =====================================
 Sends notifications on DAG/task events.
 
-Discord DMs through the notification bot (primary).
-Desktop notify-send (local dev fallback).
-Logging fallback for headless servers without a bot token.
+A direct message through the notifier module, when a deployment installs one (primary).
+Desktop notify-send (local development fallback).
+The log, always: a failure is logged whether or not a message could be sent.
 """
 
 import logging
@@ -26,12 +26,21 @@ def _discord_failure(dag_id: str, task_id: str, error: str, run_id: str = "") ->
         logger.warning(f"Discord notification failed: {e}")
 
 
+class SafeNote(Exception):
+    """An exception whose text may be shown in a notification.
+
+    Raise it only with text built from fixed words, check names and numbers, never with another
+    error's text."""
+
+
 def error_kind(exception) -> str:
     """What a notification says about an error: its type, never its text.
 
     An error's text can carry a URL with a key in it or a connection string, and these messages
     leave the server (a Discord DM). The full error is in the task's log.
     """
+    if isinstance(exception, SafeNote):
+        return str(exception)
     if isinstance(exception, BaseException):
         return f"{type(exception).__name__} (full text in the task log)"
     return "error (full text in the task log)"

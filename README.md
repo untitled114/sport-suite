@@ -2,15 +2,19 @@
 
 A data platform for NBA and MLB player statistics: it loads games, box scores, rosters and
 pitch-level data from public sources into PostgreSQL, builds features from them, projects
-player stat lines, and keeps the reference data needed to check features for drift.
+MLB player stat lines, and keeps the reference data needed to check features for drift.
+
+In numbers: 37 named SQL queries (21 NBA, 16 MLB), 14 schema files, 13 dated migrations and
+734 tests, most of which run without a database or a network.
 
 Much of the work is SQL. The schemas, the dated migrations, the dbt models and 37 named
 analytical queries are all in this repository, and [docs/SQL.md](docs/SQL.md) is the guide to
 them: what each file holds, which technique it shows, and which function runs it.
 
 This repository is the public part of a larger system that runs in production. Some parts of
-that system are private and are not described here, so a few schemas and tables that the code
-reads have no definition in this repository.
+that system are private and are not described here, so a few schemas that the
+configuration names have no definition in this repository. That is why the numbered schema files in
+`docker/sportsuite_db/` skip a number: the missing file belongs to the private system.
 
 ## SQL
 
@@ -32,7 +36,7 @@ hypertables, self-checking migrations and more), and a catalogue of every named 
 
 | Area | Path | What it does |
 |---|---|---|
-| NBA loaders | `nba/scripts/` | Games, team and player box scores, rosters, injuries and season checks, with backfills for missing dates |
+| NBA loaders | `nba/scripts/` | Games, team and player box scores, rosters and injuries, with backfills for missing dates |
 | MLB loaders | `mlb/scripts/` | Games, batter and pitcher game logs, lineups, handedness and Statcast pitch data, with backfills |
 | Source clients | `nba/scripts/utilities/`, `mlb/scripts/utilities/` | Thin wrappers over the official stats clients, MLB Stats API and Statcast |
 | Features | `nba/features/`, `mlb/features/` | One extractor per source of signal over a base class per sport, a feature schema for MLB and a feature store |
@@ -42,8 +46,8 @@ hypertables, self-checking migrations and more), and a catalogue of every named 
 | Database | `docker/sportsuite_db/`, `mlb/db/`, `scripts/ops/migrations/` | Schema definitions for the NBA players, games, teams, injury-report and feature-store tables and for the MLB tables, dated migrations, and a compose file that builds a database from them |
 | Transformations | `dbt/` | A staging model and an intermediate rolling-stats model over the player game logs, with data tests |
 | Scheduling | `airflow/dags/` | A nightly backup job and the shared failure callbacks |
-| Operations | `scripts/ops/` | The backup script the nightly job runs (dump, verify, prune) and backfills |
-| Infrastructure | `terraform/aws/` | Network, compute, storage and access for a single-host deployment |
+| Operations | `scripts/ops/` | The backup script the nightly job runs (dump, verify, optional off-server copy, prune only after a clean night) and backfills |
+| Infrastructure | `terraform/aws/` | Network, compute, storage and access for the single-host deployment the platform first ran on; production has since moved to another host |
 | Tests | `tests/unit/` | Unit tests for the loaders, feature extractors, tracking and helpers |
 
 ## Design notes
@@ -72,7 +76,8 @@ pip install -r requirements.txt
 python -m pytest tests -q
 ```
 
-The unit tests need no database and no network.
+Apart from the query-planning check below, which skips itself without a database, the tests
+need no database and no network.
 
 To check the SQL against a real database, start one from the schema files and have it plan every
 named query:
@@ -83,6 +88,9 @@ DB_PASSWORD=choose-one DB_USER=postgres python -m pytest tests/unit/test_named_q
 ```
 
 CI runs both: the unit tests, and this check on a database built from the schema files.
+
+Airflow and dbt are not in `requirements.txt`: the DAG in `airflow/dags/` and the models in
+`dbt/` are here to be read as code, and they run where those tools are installed.
 
 ## Related
 

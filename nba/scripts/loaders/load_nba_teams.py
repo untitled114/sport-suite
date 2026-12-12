@@ -172,15 +172,6 @@ class NBATeamLoader:
                     else None
                 )
 
-                # Offensive/Defensive rating approximations
-                # These would ideally come from advanced stats endpoints
-                avg_pts = game_logs.get("PTS", pd.Series([0])).mean()
-                avg_opp_pts = (
-                    game_logs.get("OPP_PTS", pd.Series([0])).mean()
-                    if "OPP_PTS" in game_logs.columns
-                    else None
-                )
-
                 insert_data.append(
                     (
                         team["abbreviation"],
