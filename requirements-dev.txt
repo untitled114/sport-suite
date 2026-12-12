@@ -1,5 +1,5 @@
 # The versions CI and pre-commit run.
 black==24.10.0
 isort==5.13.2
-flake8==7.0.0
+flake8==7.5.0
 pytest-cov>=5.0.0,<7.0.0
